@@ -1,3 +1,4 @@
+import { SIGNUP_URL } from "../../../utils/config";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
@@ -85,7 +86,7 @@ function handleSignupClick(
   stage: string,
 ): void {
   trackEvent("cta_clicked_create_account", { event_data: { stage } });
-  e.currentTarget.href = buildSignupHref("https://app.getalloro.com/signup");
+  e.currentTarget.href = buildSignupHref(SIGNUP_URL);
 }
 
 /**
@@ -253,7 +254,7 @@ export const DashboardStage = ({
             </div>
           </div>
           <motion.a
-            href="https://app.getalloro.com/signup"
+            href={SIGNUP_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => handleSignupClick(e, "dashboard_header")}
@@ -775,7 +776,7 @@ export const DashboardStage = ({
                     Start Outranking Competitors
                   </p>
                   <motion.a
-                    href="https://app.getalloro.com/signup"
+                    href={SIGNUP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => handleSignupClick(e, "dashboard_rank_cta")}
@@ -896,7 +897,7 @@ export const DashboardStage = ({
                   Optimize Your Google Business Profile
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => handleSignupClick(e, "dashboard_gbp_cta")}
@@ -953,7 +954,7 @@ export const DashboardStage = ({
                   a high-performing website built for your business.
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) =>
@@ -1051,7 +1052,7 @@ export const DashboardStage = ({
                   Improve Your Website Performance
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => handleSignupClick(e, "dashboard_website_cta")}
@@ -1492,7 +1493,7 @@ export const DashboardStage = ({
                     </ul>
 
                     <motion.a
-                      href="https://app.getalloro.com/signup"
+                      href={SIGNUP_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) =>
@@ -1548,7 +1549,7 @@ export const DashboardStage = ({
                 <span className="text-brand-500">Alloro</span> help.
               </p>
               <a
-                href="https://app.getalloro.com/signup"
+                href={SIGNUP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) =>

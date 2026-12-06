@@ -1,3 +1,4 @@
+import { SIGNUP_URL } from "../../../utils/config";
 import React from "react";
 import { motion } from "framer-motion";
 import {
@@ -175,7 +176,7 @@ export const Sidebar = ({
             <span className="text-brand-500">Alloro</span> help.
           </p>
           <a
-            href="https://app.getalloro.com/signup"
+            href={SIGNUP_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
@@ -183,7 +184,7 @@ export const Sidebar = ({
                 event_data: { stage: "dashboard" },
               });
               e.currentTarget.href = buildSignupHref(
-                "https://app.getalloro.com/signup",
+                SIGNUP_URL,
               );
             }}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-white font-bold rounded-full text-xs whitespace-nowrap"

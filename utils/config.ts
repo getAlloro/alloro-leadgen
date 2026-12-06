@@ -27,6 +27,9 @@ export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL ||
   (isProduction ? PRODUCTION_API_URL : DEVELOPMENT_API_URL);
 
+/** The native free check and account creation use one configured Alloro environment. */
+export const SIGNUP_URL = new URL("/signup", new URL(API_BASE_URL, typeof window === "undefined" ? DEVELOPMENT_API_URL : window.location.origin)).href;
+
 /**
  * Polling configuration
  */
