@@ -44,7 +44,12 @@ import {
   moreCustomersLine,
   pillarDisplayName,
 } from "../../lib/businessWords";
-import { biggestGap } from "../../lib/reportText";
+import {
+  biggestGap,
+  locationLabel,
+  rankingCompared,
+  NOT_COMPARED_TEXT,
+} from "../../lib/reportText";
 import { sendAuditReportEmail } from "../../../utils/emailService";
 import {
   MOCK_BUSINESS,
@@ -139,6 +144,8 @@ export const DashboardStage = ({
   // stranger's report, and it shows no figures, because none of them are real.
   const sample = sampleBusiness(kind);
   const categoryLabel = (category: string) => pillarDisplayName(category, kind);
+  // Ranked only against real nearby businesses; no cohort means no grade.
+  const rankCompared = rankingCompared(gbpData?.competitor_analysis, competitorCount);
   // `stage_viewed_5` (Report Viewed) fires on mount — objective signal
   // that the pipeline rendered the dashboard shell. Fires BEFORE the
   // paywall is satisfied; the blurred report still counts as "report
@@ -356,17 +363,17 @@ export const DashboardStage = ({
                   },
                   {
                     label: "Location:",
-                    value:
-                      business.city && business.state
-                        ? `${business.city}, ${business.state}`
-                        : business.address || "N/A",
+                    value: locationLabel(business) ?? "",
                     icon: MapPin,
                   },
                   { label: "Category:", value: business.categoryName },
                 ]
-                  // No Google listing: there is no address to show, so the
-                  // Location row is left out instead of reading "N/A".
-                  .filter((item) => gbpData || item.label !== "Location:")
+                  // No Google listing, or a listing with no city, state or
+                  // address: the Location row is left out instead of "N/A".
+                  .filter(
+                    (item) =>
+                      item.label !== "Location:" || (gbpData && item.value),
+                  )
                   .map((item, idx) => (
                   <motion.div
                     key={idx}
@@ -605,6 +612,18 @@ export const DashboardStage = ({
                   Local Ranking
                 </h3>
               </div>
+              {/* Nothing to compare with: no letter and no score, just
+                  the plain reason (it used to read "F" and 50%). */}
+              {!rankCompared ? (
+                <div className="relative z-10">
+                  <p className="text-lg font-bold text-gray-700">
+                    Not compared yet
+                  </p>
+                  <p className="mt-2 text-sm text-gray-500">
+                    {NOT_COMPARED_TEXT}
+                  </p>
+                </div>
+              ) : (
               <div className="flex items-center gap-6 relative z-10">
                 <motion.div
                   initial={{ scale: 0, rotate: -180 }}
@@ -616,7 +635,7 @@ export const DashboardStage = ({
                     stiffness: 80,
                   }}
                 >
-                  <GradeBadge grade={gbpData.competitor_analysis.rank_grade} />
+                  <GradeBadge grade={gbpData.competitor_analysis.rank_grade ?? ""} />
                 </motion.div>
                 <div className="flex-1 flex items-center justify-center">
                   <CircularProgress
@@ -630,7 +649,8 @@ export const DashboardStage = ({
                   />
                 </div>
               </div>
-              {competitorCount > 0 && (
+              )}
+              {rankCompared && (
                 <p className="mt-4 text-xs text-gray-500 text-center relative z-10">
                   Ranked against {competitorCount} nearby{" "}
                   {competitorCount === 1 ? "competitor" : "competitors"}
@@ -687,7 +707,7 @@ export const DashboardStage = ({
               const candidateGrades = [
                 hasWebsiteData && websiteData ? websiteData.overall_grade : null,
                 gbpData?.gbp_grade,
-                gbpData?.competitor_analysis?.rank_grade,
+                rankCompared ? gbpData?.competitor_analysis?.rank_grade : null,
               ]
                 .filter((g): g is string => typeof g === "string" && g.length > 0)
                 .map((g) => g.charAt(0).toUpperCase());
@@ -704,13 +724,13 @@ export const DashboardStage = ({
                     score: parseScoreValue(p.score ?? undefined),
                   }));
               const gap = biggestGap([
-                ...(gbpData?.competitor_analysis &&
-                gbpData.competitor_analysis.rank_score !== null &&
-                gbpData.competitor_analysis.rank_score !== undefined
+                ...(rankCompared && gbpData?.competitor_analysis
                   ? [
                       {
                         label: "Local Ranking",
-                        score: parseScoreValue(gbpData.competitor_analysis.rank_score),
+                        score: parseScoreValue(
+                          gbpData.competitor_analysis.rank_score ?? undefined,
+                        ),
                       },
                     ]
                   : []),
@@ -731,12 +751,13 @@ export const DashboardStage = ({
                           : "bg-yellow-100 text-yellow-800"
                       }`}
                     >
-                      {/* No listing means no ranking was checked, so a low
-                          website grade reads "Needs work", not "Outranked". */}
+                      {/* "Outranked" needs a real comparison. No listing, or
+                          no nearby businesses found, means no ranking was
+                          checked, so a low grade reads "Needs work". */}
                       {nothingGraded
                         ? "Not graded"
                         : isOutranked
-                        ? gbpData
+                        ? gbpData && rankCompared
                           ? "Outranked"
                           : "Needs work"
                         : gap
@@ -881,7 +902,9 @@ export const DashboardStage = ({
                   transition={{ delay: 0.5, duration: 0.4 }}
                 >
                   <p className="text-md leading-relaxed text-white">
-                    {gbpData.competitor_analysis.key_findings}{" "}
+                    {rankCompared
+                      ? gbpData.competitor_analysis?.key_findings
+                      : NOT_COMPARED_TEXT}{" "}
                     <span className="text-brand-400">
                       Beat the average and stay ahead of competitors. Alloro
                       helps you implement and track what matters.

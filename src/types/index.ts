@@ -167,8 +167,11 @@ export interface WebsiteAnalysis {
 }
 
 export interface CompetitorAnalysisData {
-  rank_score: string | number;
-  rank_grade: string;
+  /** null when no nearby businesses were found to compare with. */
+  rank_score: string | number | null;
+  rank_grade: string | null;
+  /** false = nothing was compared. Absent on older reports. */
+  compared?: boolean;
   key_findings: string;
   top_action_items: string[];
 }

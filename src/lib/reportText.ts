@@ -41,3 +41,42 @@ export function biggestGap(candidates: GapCandidate[]): GapCandidate | null {
   }
   return worst;
 }
+
+/**
+ * The listing's place for the "Location:" row, or null when the listing has
+ * none. A null row is left out instead of reading "N/A".
+ */
+export function locationLabel(business: {
+  city?: string | null;
+  state?: string | null;
+  address?: string | null;
+}): string | null {
+  const t = (v: string | null | undefined) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const city = t(business.city);
+  const state = t(business.state);
+  if (city && state) return `${city}, ${state}`;
+  return t(business.address) ?? city ?? state;
+}
+
+/**
+ * True only when the business was really compared with nearby businesses.
+ * With no competitors there is no ranking: no letter, no "Outranked". Older
+ * reports stored a model score (often 50 → "F") even with an empty cohort, so
+ * the competitor count decides as well as the score.
+ */
+export function rankingCompared(
+  competitorAnalysis:
+    | { rank_score?: string | number | null; compared?: boolean }
+    | null
+    | undefined,
+  competitorCount: number,
+): boolean {
+  if (!competitorAnalysis || competitorAnalysis.compared === false) return false;
+  const score = competitorAnalysis.rank_score;
+  if (score === null || score === undefined || score === "") return false;
+  return competitorCount > 0;
+}
+
+/** What the report says when there was no one to compare with. */
+export const NOT_COMPARED_TEXT =
+  "We couldn't find nearby businesses like yours to compare with yet, so there is no local ranking grade.";

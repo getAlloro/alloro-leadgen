@@ -1,3 +1,8 @@
+import {
+  reportEmailIntro,
+  reportEmailSubject,
+} from "../src/lib/reportEmailText";
+
 const N8N_EMAIL_URL =
   import.meta.env.VITE_N8N_EMAIL_URL ||
   "https://n8n.getalloro.com/webhook/alloro-email-service";
@@ -18,15 +23,8 @@ interface ErrorNotificationParams {
 /**
  * Generates the HTML email template with Alloro branding
  */
-function generateEmailHTML(
-  auditId: string,
-  recipientEmail: string,
-  businessName?: string,
-): string {
-  const reportLink = `https://audit.getalloro.com?audit_id=${auditId}`;
-  const greeting = businessName
-    ? `Greetings to ${businessName} -- ${recipientEmail}`
-    : `Greetings -- ${recipientEmail}`;
+function generateEmailHTML(auditId: string, businessName?: string): string {
+  const reportLink = `https://audit.getalloro.com?audit_id=${encodeURIComponent(auditId)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -34,7 +32,7 @@ function generateEmailHTML(
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>Your Alloro Business Analysis Report</title>
+  <title>Your Alloro report is ready</title>
   <style>
     body, table, td, p, a, li, blockquote {
       -webkit-text-size-adjust: 100%;
@@ -117,17 +115,20 @@ function generateEmailHTML(
         </span>
       </div>
       <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; color: #212D40;">
-        Your Business Analysis is Complete
+        Your Alloro report is ready
       </h1>
     </div>
   
+      <p style="margin: 0 0 8px 0; font-size: 15px; color: #334155;">
+        Hi there,
+      </p>
       <p style="margin: 0 0 16px 0; font-size: 15px; color: #334155;">
-        Hi, ${greeting}
+        ${reportEmailIntro(businessName)}
       </p>
     
     <div style="background-color: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
       <p style="margin: 0; font-size: 15px; line-height: 1.7; color: #334155;">
-We've completed a comprehensive analysis of your business's digital presence. Your full report includes:
+We checked how your business shows up online. Your full report includes:
 <br><br>
 ✓ Website Performance Grade & Score<br>
 ✓ Google Business Profile Readiness Analysis<br>
@@ -199,14 +200,14 @@ export async function sendAuditReportEmail({
   auditId,
   businessName,
 }: EmailServiceParams): Promise<void> {
-  const emailBody = generateEmailHTML(auditId, recipientEmail, businessName);
+  const emailBody = generateEmailHTML(auditId, businessName);
 
   const payload = {
     cc: [],
     bcc: ["info@getalloro.com"],
     body: emailBody,
     from: "info@getalloro.com",
-    subject: "📊 Your Alloro Business Analysis Report",
+    subject: reportEmailSubject(businessName),
     fromName: "Alloro",
     recipients: [recipientEmail],
   };
