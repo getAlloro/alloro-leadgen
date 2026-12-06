@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Sparkles, Zap, Users, Globe, AlertCircle } from "lucide-react";
 import { SelectedGBP } from "../../types";
 import { GBPSearchSelect } from "../GBPSearchSelect";
+import { SnapshotDoor } from "../SnapshotDoor";
 import { trackEvent, setCurrentStage, beginNewAuditSession, getChipVariant } from "../../lib/tracking";
 import { CHIPS, type ChipIcon } from "../../lib/chipVariant";
 
@@ -225,6 +226,13 @@ export const InputStage = ({
             </motion.div>
           )}
         </form>
+
+        {/* No listing and no website yet: the free Snapshot in the main app (shown only once it is live). */}
+        {!selectedGBP && (
+          <div className="mt-6 w-full flex justify-center">
+            <SnapshotDoor />
+          </div>
+        )}
 
         <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm font-medium text-gray-500">
           {/* Treatment 1: version A or B, picked once per visitor and
