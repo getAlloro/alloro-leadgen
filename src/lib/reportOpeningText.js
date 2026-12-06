@@ -12,6 +12,31 @@ function plainText(recommendation) {
     .trim();
 }
 
+// A period in a name, an address or an example belongs to the recommendation.
+const ABBREVIATIONS = new Set([
+  "dr", "drs", "mr", "mrs", "ms", "mx", "prof", "rev", "hon", "fr", "jr", "sr",
+  "st", "ste", "ave", "blvd", "rd", "ln", "hwy", "pkwy", "ct", "pl", "sq", "mt", "ft",
+  "apt", "bldg", "fl", "no", "nos", "vs", "approx", "appt", "dept", "est", "inc", "ltd",
+  "co", "corp", "llc", "etc", "misc", "cf", "fig", "al", "min", "max", "hr", "hrs", "mo", "mos", "yr",
+  "yrs", "wk", "wks", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept",
+  "oct", "nov", "dec", "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri",
+]);
+
+function firstSentence(text) {
+  for (const boundary of text.matchAll(/[.!?…]["'”’)\]]*\s+/gu)) {
+    const end = boundary.index + boundary[0].length;
+    if (text[boundary.index] === ".") {
+      const word = text.slice(0, boundary.index).match(/\p{L}[\p{L}.]*$/u)?.[0] ?? "";
+      const abbreviation = ABBREVIATIONS.has(word.toLowerCase()) ||
+        /^\p{L}$/u.test(word) || /^(?:\p{L}{1,3}\.)+\p{L}{1,3}$/u.test(word);
+      // "St. Louis" continues the action, while "on Main St. Then …" starts another.
+      if (abbreviation && !/^(?:Then|Next|Finally|Afterwards?)\b/u.test(text.slice(end))) continue;
+    }
+    return text.slice(0, end).trimEnd();
+  }
+  return text;
+}
+
 export function ownerWords(recommendation) {
   const text = plainText(recommendation);
 
@@ -41,10 +66,10 @@ export function ownerWords(recommendation) {
     return "Check that your Google profile shows where customers can find you.";
   }
 
-  return text
+  const step = firstSentence(text);
+  return step
     .replace(/\bGBP\b/gi, "Google profile")
+    .replace(/\b(Google profile)(?:\s+profile)+(s?)\b/gi, "$1$2")
     .replace(/\bNAP\b/gi, "business name, address and phone")
-    .replace(/\bCTR\b/gi, "click rate")
-    .split(/(?<=[.;])\s/)[0]
-    .trim();
+    .replace(/\bCTR\b/gi, "click rate");
 }

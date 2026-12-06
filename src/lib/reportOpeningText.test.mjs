@@ -29,3 +29,62 @@ test("fallback strips raw tags and attributes", () => {
     "Use this contact page for details.",
   );
 });
+
+// From QA's free-check sweep, with names and paths anonymized. The first six cover
+// both "Display Dr." cases, "Move Dr.", "Repair broken Dr.", the quote and the two doctors.
+const doctorRecommendations = [
+  "Display Dr. Lee's board certification (ABO/AAO) prominently on the homepage and /dr-lee page with verification links.",
+  "Display Dr. Patel's board certifications, DDS/DMD credentials, and years of experience prominently on the 'Our Team' page and homepage",
+  "Move Dr. Moreno's board certification badge and 'Board-Certified Orthodontist' title to the header or above-the-fold hero section for immediate credibility",
+  "Repair broken Dr. Sam J. Carter profile link immediately to restore full doctor credibility",
+  "Move board certification badge and 'Dr. Moreno is Board-Certified' credential to the header or hero section for immediate visibility",
+  "Add clickable board certification verification links next to Dr. Chen (DDS, MSD) and Dr. Ortiz (BDS, MSD) — link to AAO or state licensing board.",
+  "Add a prominent 'Board-Certified Orthodontist' badge or seal to the hero section or 'Meet Dr. Nguyen' card — use Alloro's trust-widget component to auto-display certifications",
+  "Add visible board certification badges (e.g., 'Diplomate, American Board of Orthodontics') and credentials near Dr. Brooks's bio to establish clinical authority.",
+  "Add visible board certification badge (American Board of Orthodontists) and HIPAA compliance seal in the header or 'Meet Dr. Silva' section.",
+  "Add schema.org LocalBusiness + Doctor microdata to homepage header with Dr. Reyes's board certifications, NPI, and practice license number",
+];
+
+for (const recommendation of doctorRecommendations) {
+  test('keeps the action after "Dr.": ' + recommendation.slice(0, 48), () => {
+    const sentence = recommendation.endsWith(".") ? recommendation : recommendation + ".";
+    assert.equal(ownerWords(recommendation), recommendation);
+    assert.equal(ownerWords(sentence + " Then publish the changes."), sentence);
+  });
+}
+
+test("keeps titles, initials, street abbreviations and examples in the first sentence", () => {
+  const sentences = [
+    "Ask Mr. Fox, Mrs. Lee and Ms. Ortiz to check with Dr. A. Chen.",
+    "List the office at 42 St. Charles Ave. Suite 4.",
+    "Show which services are available in St. Louis vs. Chicago.",
+    "List the accepted credentials, e.g. U.S. board certification.",
+    "Mark hours, holidays, etc. clearly on the homepage.",
+    "Place a sign at the entrance on Oak Ave.",
+  ];
+  for (const sentence of sentences) {
+    assert.equal(ownerWords(sentence + " Then publish the changes."), sentence);
+  }
+});
+
+test("keeps qualifiers after a semicolon and stops at the actual sentence end", () => {
+  assert.equal(
+    ownerWords("List both offices; specify which accepts walk-ins. Then confirm the hours."),
+    "List both offices; specify which accepts walk-ins.",
+  );
+  assert.equal(ownerWords("Is the office open today? Check the schedule."), "Is the office open today?");
+});
+
+test('"GBP profile" names the profile once in the affected recommendation', () => {
+  assert.equal(
+    ownerWords("Add holiday hours and emergency contact information to GBP profile to address Friday–Sunday closure gap and retain urgent-care search traffic."),
+    "Add holiday hours and emergency contact information to Google profile to address Friday–Sunday closure gap and retain urgent-care search traffic.",
+  );
+  assert.equal(
+    ownerWords("Add complete physical address to GBP profile (street, city, state, ZIP). If no single location, list primary office or service hub."),
+    "Add complete physical address to Google profile (street, city, state, ZIP).",
+  );
+  assert.equal(ownerWords("Update the hours on your GBP."), "Update the hours on your Google profile.");
+  assert.equal(ownerWords("Update both GBP Profiles."), "Update both Google profiles.");
+  assert.equal(ownerWords("Check your Google profile profile."), "Check your Google profile.");
+});
