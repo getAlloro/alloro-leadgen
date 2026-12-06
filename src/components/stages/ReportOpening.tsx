@@ -5,26 +5,9 @@ import { businessKind } from "../../lib/businessWords";
 import { BusinessProfile, GBPAnalysis, WebsiteAnalysis } from "../../types";
 import { isPillarUnchecked, parseScoreValue } from "../../lib/helpers/scoreUtils";
 import { biggestGap } from "../../lib/reportText";
+import { ownerWords } from "../../lib/reportOpeningText.js";
 
 type GradedArea = { label: string; grade: string; score?: number };
-
-function ownerWords(recommendation: string): string {
-  if (/review|customer interaction/i.test(recommendation)) {
-    return "Ask a few happy customers to share an honest Google review.";
-  }
-  if (/photo|image/i.test(recommendation)) {
-    return "Add a few recent photos to your Google profile.";
-  }
-  if (/address|location|service hub/i.test(recommendation)) {
-    return "Add your business address to your Google profile if customers visit you there.";
-  }
-  return recommendation
-    .replace(/\bGBP\b/gi, "Google profile")
-    .replace(/\bNAP\b/gi, "business name, address and phone")
-    .replace(/\bCTR\b/gi, "click rate")
-    .split(/(?<=[.;])\s/)[0]
-    .trim();
-}
 
 function gradeLetter(grade?: string | null): string | null {
   if (typeof grade !== "string" || !grade.trim()) return null;
