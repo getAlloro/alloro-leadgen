@@ -23,9 +23,13 @@ const DEVELOPMENT_API_URL = "http://localhost:3000/api";
  * - Falls back to production URL in production environment
  * - Falls back to localhost URL in development environment
  */
-export const API_BASE_URL: string =
+const pairedAppOrigin = import.meta.env.VITE_FREE_CHECK_APP_ORIGIN;
+export const API_BASE_URL: string = pairedAppOrigin ? "/api" :
   import.meta.env.VITE_API_BASE_URL ||
   (isProduction ? PRODUCTION_API_URL : DEVELOPMENT_API_URL);
+
+/** The native free check and account creation use one configured Alloro environment. */
+export const SIGNUP_URL = new URL("/signup", pairedAppOrigin || PRODUCTION_API_URL).href;
 
 /**
  * Polling configuration
