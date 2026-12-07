@@ -40,6 +40,7 @@ import { ReportOpening } from "./ReportOpening";
 import { cardVariants } from "../../lib/animations/variants";
 import { parseScoreValue, isPillarUnchecked } from "../../lib/helpers/scoreUtils";
 import { WHY_THIS_MATTERS } from "../../lib/constants/whyThisMatters";
+import { insightText } from "../../lib/reportOpeningText.js";
 import {
   businessKind,
   sampleBusiness,
@@ -754,7 +755,7 @@ export const DashboardStage = ({
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-gray-800 pt-0.5">
-                            {item}
+                            {insightText(item)}
                           </p>
                         </div>
                       </motion.div>
@@ -773,7 +774,7 @@ export const DashboardStage = ({
                   transition={{ delay: 0.9, duration: 0.4 }}
                 >
                   <p className="text-white text-sm mb-3">
-                    Start Outranking Competitors
+                    {rankCompared ? "Start Outranking Competitors" : "See where you rank locally"}
                   </p>
                   <motion.a
                     href={SIGNUP_URL}
