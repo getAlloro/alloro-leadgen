@@ -772,7 +772,7 @@ export const DashboardStage = ({
                   transition={{ delay: 0.9, duration: 0.4 }}
                 >
                   <p className="text-white text-sm mb-3">
-                    Start Outranking Competitors
+                    {rankCompared ? "Start Outranking Competitors" : "See where you rank locally"}
                   </p>
                   <motion.a
                     href="https://app.getalloro.com/signup"

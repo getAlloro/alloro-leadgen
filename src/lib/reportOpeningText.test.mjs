@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ownerWords } from "./reportOpeningText.js";
+import { insightText, ownerWords } from "./reportOpeningText.js";
 
 test("email addresses do not become a business-address recommendation", () => {
   assert.equal(
@@ -87,4 +87,28 @@ test('"GBP profile" names the profile once in the affected recommendation', () =
   assert.equal(ownerWords("Update the hours on your GBP."), "Update the hours on your Google profile.");
   assert.equal(ownerWords("Update both GBP Profiles."), "Update both Google profiles.");
   assert.equal(ownerWords("Check your Google profile profile."), "Check your Google profile.");
+});
+
+test("detailed insight shows an unclosed tel link as its phone number, not raw HTML", () => {
+  const stored = "Convert all phone number instances to clickable 'tel:' links: update promo bar, hero section, and any other static phone displays to use <a href='tel:+14079101297'> format for mobile tap-to-call functionality.";
+  const shown = insightText(stored);
+  assert.equal(
+    shown,
+    "Convert all phone number instances to clickable 'tel:' links: update promo bar, hero section, and any other static phone displays to use (407) 910-1297 format for mobile tap-to-call functionality.",
+  );
+  assert.ok(!/[<>]/.test(shown));
+});
+
+test("detailed insight keeps a closed tel link's visible text once", () => {
+  assert.equal(
+    insightText('Call <a href="tel:+13174179757">(317) 417-9757</a> to book.'),
+    "Call (317) 417-9757 to book.",
+  );
+});
+
+test("detailed insight drops other markup and script-like tags", () => {
+  assert.equal(
+    insightText('Show hours <img src=x onerror="alert(1)"> and <script>x()</script> on the homepage.'),
+    "Show hours and x() on the homepage.",
+  );
 });

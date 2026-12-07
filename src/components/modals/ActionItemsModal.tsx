@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Target } from "lucide-react";
 import { WebsiteAnalysis, GBPAnalysis } from "../../types";
 import { isPillarUnchecked } from "../../lib/helpers/scoreUtils";
+import { insightText } from "../../lib/reportOpeningText.js";
 
 /**
  * Action Items Modal Component - Shows pillars grouped with key findings and action items
@@ -124,8 +125,8 @@ export const ActionItemsModal = ({
                         </div>
                         <p className="text-xs text-gray-700 leading-relaxed pt-0.5">
                           {typeof item === 'string'
-                          ? item.replace(/^Executive Recommendation:\s*/i, "")
-                          : String(item || "")}
+                          ? insightText(item.replace(/^Executive Recommendation:\s*/i, ""))
+                          : insightText(String(item || ""))}
                         </p>
                       </div>
                     ))}
