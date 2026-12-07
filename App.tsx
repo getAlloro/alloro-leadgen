@@ -12,7 +12,7 @@ import { Sidebar } from "./src/components/layout";
 import { EmailNotifyFab } from "./src/components/EmailNotifyFab";
 import { useAuditPolling } from "./src/hooks/useAuditPolling";
 import { useScanSteps } from "./src/hooks/useScanSteps";
-import { API_BASE_URL } from "./utils/config";
+import { API_BASE_URL, SIGNUP_URL } from "./utils/config";
 import {
   MOCK_BUSINESS,
   MOCK_COMPETITORS,
@@ -579,7 +579,7 @@ const App = () => {
               </span>
             </div>
             <a
-              href="https://app.getalloro.com/signup"
+              href={SIGNUP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className={`bg-brand-500 hover:bg-brand-600 text-white px-3.5 py-2 rounded-full text-xs font-bold shadow-sm shadow-brand-500/30 whitespace-nowrap shrink-0 ${emailSubmitted ? "hidden" : ""}`}

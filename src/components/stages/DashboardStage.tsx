@@ -1,3 +1,4 @@
+import { SIGNUP_URL } from "../../../utils/config";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
@@ -35,6 +36,7 @@ import {
 import { ActionItemsModal } from "../modals";
 import { NoGoogleListingCard } from "./NoGoogleListingCard";
 import { EmailPaywallOverlay } from "../EmailPaywallOverlay";
+import { ReportOpening } from "./ReportOpening";
 import { cardVariants } from "../../lib/animations/variants";
 import { parseScoreValue, isPillarUnchecked } from "../../lib/helpers/scoreUtils";
 import { WHY_THIS_MATTERS } from "../../lib/constants/whyThisMatters";
@@ -44,7 +46,12 @@ import {
   moreCustomersLine,
   pillarDisplayName,
 } from "../../lib/businessWords";
-import { biggestGap } from "../../lib/reportText";
+import {
+  biggestGap,
+  locationLabel,
+  rankingCompared,
+  NOT_COMPARED_TEXT,
+} from "../../lib/reportText";
 import { sendAuditReportEmail } from "../../../utils/emailService";
 import {
   MOCK_BUSINESS,
@@ -79,7 +86,7 @@ function handleSignupClick(
   stage: string,
 ): void {
   trackEvent("cta_clicked_create_account", { event_data: { stage } });
-  e.currentTarget.href = buildSignupHref("https://app.getalloro.com/signup");
+  e.currentTarget.href = buildSignupHref(SIGNUP_URL);
 }
 
 /**
@@ -139,6 +146,8 @@ export const DashboardStage = ({
   // stranger's report, and it shows no figures, because none of them are real.
   const sample = sampleBusiness(kind);
   const categoryLabel = (category: string) => pillarDisplayName(category, kind);
+  // Ranked only against real nearby businesses; no cohort means no grade.
+  const rankCompared = rankingCompared(gbpData?.competitor_analysis, competitorCount);
   // `stage_viewed_5` (Report Viewed) fires on mount — objective signal
   // that the pipeline rendered the dashboard shell. Fires BEFORE the
   // paywall is satisfied; the blurred report still counts as "report
@@ -245,7 +254,7 @@ export const DashboardStage = ({
             </div>
           </div>
           <motion.a
-            href="https://app.getalloro.com/signup"
+            href={SIGNUP_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => handleSignupClick(e, "dashboard_header")}
@@ -261,6 +270,14 @@ export const DashboardStage = ({
       </motion.div>
 
       <div className="max-w-7xl mx-auto p-6 md:p-10 pb-20">
+        <ReportOpening
+          business={business}
+          websiteData={websiteData}
+          gbpData={gbpData}
+          hasWebsiteData={hasWebsiteData}
+          competitorCount={competitorCount}
+        />
+
         {/* Header Section - Enhanced Animation */}
         <motion.div
           className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 md:p-8 mb-8 overflow-hidden relative"
@@ -356,17 +373,17 @@ export const DashboardStage = ({
                   },
                   {
                     label: "Location:",
-                    value:
-                      business.city && business.state
-                        ? `${business.city}, ${business.state}`
-                        : business.address || "N/A",
+                    value: locationLabel(business) ?? "",
                     icon: MapPin,
                   },
                   { label: "Category:", value: business.categoryName },
                 ]
-                  // No Google listing: there is no address to show, so the
-                  // Location row is left out instead of reading "N/A".
-                  .filter((item) => gbpData || item.label !== "Location:")
+                  // No Google listing, or a listing with no city, state or
+                  // address: the Location row is left out instead of "N/A".
+                  .filter(
+                    (item) =>
+                      item.label !== "Location:" || (gbpData && item.value),
+                  )
                   .map((item, idx) => (
                   <motion.div
                     key={idx}
@@ -605,6 +622,18 @@ export const DashboardStage = ({
                   Local Ranking
                 </h3>
               </div>
+              {/* Nothing to compare with: no letter and no score, just
+                  the plain reason (it used to read "F" and 50%). */}
+              {!rankCompared ? (
+                <div className="relative z-10">
+                  <p className="text-lg font-bold text-gray-700">
+                    Not compared yet
+                  </p>
+                  <p className="mt-2 text-sm text-gray-500">
+                    {NOT_COMPARED_TEXT}
+                  </p>
+                </div>
+              ) : (
               <div className="flex items-center gap-6 relative z-10">
                 <motion.div
                   initial={{ scale: 0, rotate: -180 }}
@@ -616,7 +645,7 @@ export const DashboardStage = ({
                     stiffness: 80,
                   }}
                 >
-                  <GradeBadge grade={gbpData.competitor_analysis.rank_grade} />
+                  <GradeBadge grade={gbpData.competitor_analysis.rank_grade ?? ""} />
                 </motion.div>
                 <div className="flex-1 flex items-center justify-center">
                   <CircularProgress
@@ -630,7 +659,8 @@ export const DashboardStage = ({
                   />
                 </div>
               </div>
-              {competitorCount > 0 && (
+              )}
+              {rankCompared && (
                 <p className="mt-4 text-xs text-gray-500 text-center relative z-10">
                   Ranked against {competitorCount} nearby{" "}
                   {competitorCount === 1 ? "competitor" : "competitors"}
@@ -645,195 +675,7 @@ export const DashboardStage = ({
           )}
         </div>
 
-        {/* CTA Section - Alloro Orange with Gradient */}
-        <motion.div
-          className="relative overflow-hidden rounded-2xl mb-8"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          style={{
-            background:
-              "linear-gradient(135deg, #d66853 0%, #bf4b36 50%, #d66853 100%)",
-          }}
-        >
-          {/* Animated background pattern */}
-          <motion.div
-            className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, white 1px, transparent 1px)",
-              backgroundSize: "24px 24px",
-            }}
-            animate={{ backgroundPosition: ["0% 0%", "100% 100%"] }}
-            transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-          />
-          {/* Floating circles */}
-          <motion.div
-            className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"
-            animate={{ scale: [1, 1.2, 1], x: [0, 20, 0] }}
-            transition={{ duration: 8, repeat: Infinity }}
-          />
-          <motion.div
-            className="absolute -bottom-10 -right-10 w-52 h-52 bg-white/10 rounded-full blur-2xl"
-            animate={{ scale: [1, 1.3, 1], x: [0, -20, 0] }}
-            transition={{ duration: 10, repeat: Infinity, delay: 1 }}
-          />
-
-          <div className="relative z-10 p-8 md:p-12 text-center">
-            {(() => {
-              // Nothing graded: no Google listing, and the website was not
-              // given or blocked our scan. The verdict must not call that "Good".
-              const nothingGraded = !gbpData && !(hasWebsiteData && websiteData);
-              const candidateGrades = [
-                hasWebsiteData && websiteData ? websiteData.overall_grade : null,
-                gbpData?.gbp_grade,
-                gbpData?.competitor_analysis?.rank_grade,
-              ]
-                .filter((g): g is string => typeof g === "string" && g.length > 0)
-                .map((g) => g.charAt(0).toUpperCase());
-              const isOutranked = candidateGrades.some(
-                (g) => g === "D" || g === "F"
-              );
-              // The single biggest gap: the lowest score we measured. Ranking
-              // is listed first so it wins a tie.
-              const measured = (pillars: { category: string; score: string | number | null; checked?: boolean }[]) =>
-                pillars
-                  .filter((p) => !isPillarUnchecked(p))
-                  .map((p) => ({
-                    label: categoryLabel(p.category),
-                    score: parseScoreValue(p.score ?? undefined),
-                  }));
-              const gap = biggestGap([
-                ...(gbpData?.competitor_analysis &&
-                gbpData.competitor_analysis.rank_score !== null &&
-                gbpData.competitor_analysis.rank_score !== undefined
-                  ? [
-                      {
-                        label: "Local Ranking",
-                        score: parseScoreValue(gbpData.competitor_analysis.rank_score),
-                      },
-                    ]
-                  : []),
-                ...measured(gbpData?.pillars ?? []),
-                ...(hasWebsiteData && websiteData ? measured(websiteData.pillars ?? []) : []),
-              ]);
-              return (
-                <>
-                  <p className="text-white/90 flex gap-3 items-center justify-center text-sm font-bold md:text-base max-w-2xl mx-auto mb-6">
-                    Alloro Verdict{" "}
-                    <span className="h-[.5px] w-[20px] bg-white/50 inline-block"></span>
-                    <span
-                      className={`text-xs px-5 py-1.5 rounded-full ${
-                        nothingGraded
-                          ? "bg-white/20 text-white"
-                          : isOutranked
-                          ? "bg-red-100 text-red-800"
-                          : "bg-yellow-100 text-yellow-800"
-                      }`}
-                    >
-                      {/* No listing means no ranking was checked, so a low
-                          website grade reads "Needs work", not "Outranked". */}
-                      {nothingGraded
-                        ? "Not graded"
-                        : isOutranked
-                        ? gbpData
-                          ? "Outranked"
-                          : "Needs work"
-                        : gap
-                        ? `Biggest gap: ${gap.label}`
-                        : "Graded"}
-                    </span>
-                  </p>
-                  <h3 className="text-2xl md:text-3xl font-bold text-white mb-3">
-                    {!isOutranked && !nothingGraded && gap && (
-                      <>
-                        Start with {gap.label}. <br />
-                      </>
-                    )}
-                    Your business has more potential.
-                  </h3>
-                  <p className="text-white/90 text-sm md:text-base max-w-2xl mx-auto mb-6">
-                    {/* Website-only report: no competitors were checked, so
-                        the verdict talks only about what was measured. */}
-                    {nothingGraded ? (
-                      websiteBlocked ? (
-                        <>
-                          Your website blocks automated checks and we couldn't
-                          find you on Google Maps, so there was nothing we could
-                          grade. Alloro can get you listed and show you what
-                          your site is missing.
-                        </>
-                      ) : (
-                        <>
-                          We couldn't find a website or a Google Maps listing
-                          for this business, so there was nothing to grade.
-                          Alloro can help you get both, so local customers can
-                          find you.
-                        </>
-                      )
-                    ) : !gbpData ? (
-                      isOutranked ? (
-                        <>
-                          Your website has gaps to fix, and without a Google
-                          Maps listing most local customers never find you.
-                          Alloro helps you fix both.
-                        </>
-                      ) : (
-                        <>
-                          Your website shows a solid foundation, but without a
-                          Google Maps listing most local customers never find
-                          you. Alloro helps you get listed and turn your website
-                          into a steady source of new customers.
-                        </>
-                      )
-                    ) : isOutranked ? (
-                      <>
-                        Your scores show bad foundations, and competitors with
-                        stronger execution are capturing the customers you're
-                        missing. Alloro helps you close those gaps and
-                        outperform the average business in your area.
-                      </>
-                    ) : (
-                      <>
-                        Your scores show a solid foundation, but competitors
-                        with stronger execution are capturing the customers
-                        you're missing. Alloro helps you close those gaps and
-                        outperform the average business in your area.
-                      </>
-                    )}
-                  </p>
-                  {/* Data we could not read is left out of the grades, and the
-                      owner is told so instead of seeing it as a zero. */}
-                  {gbpData && (gbpData.unchecked_fields?.length ?? 0) > 0 && (
-                    <p className="text-white/80 text-xs md:text-sm max-w-2xl mx-auto -mt-3 mb-6">
-                      Some Google data could not be read, so it is left out of
-                      this verdict.
-                    </p>
-                  )}
-                </>
-              );
-            })()}
-
-            <motion.a
-              href="https://app.getalloro.com/signup"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => handleSignupClick(e, "dashboard_overall_cta")}
-              className="inline-flex items-center gap-2 bg-white text-brand-600 hover:bg-gray-100 px-6 py-3 rounded-xl font-bold text-sm whitespace-nowrap transition-all shadow-lg"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <UserPlus className="w-5 h-5" />
-              Create Your Free Account
-              <ArrowRight className="w-5 h-5" />
-            </motion.a>
-
-            <p className="text-white/70 text-xs mt-4">
-              Free Consultation • No obligation • Clear next steps
-            </p>
-          </div>
-        </motion.div>
-
+        {/* Detailed ranking and recommendations follow the new report opening. */}
         <span id="scroll-rank"></span>
         {/* Email Paywall Wrapper - Content below 3-column cards */}
         <div className="relative">
@@ -881,7 +723,9 @@ export const DashboardStage = ({
                   transition={{ delay: 0.5, duration: 0.4 }}
                 >
                   <p className="text-md leading-relaxed text-white">
-                    {gbpData.competitor_analysis.key_findings}{" "}
+                    {rankCompared
+                      ? gbpData.competitor_analysis?.key_findings
+                      : NOT_COMPARED_TEXT}{" "}
                     <span className="text-brand-400">
                       Beat the average and stay ahead of competitors. Alloro
                       helps you implement and track what matters.
@@ -932,7 +776,7 @@ export const DashboardStage = ({
                     Start Outranking Competitors
                   </p>
                   <motion.a
-                    href="https://app.getalloro.com/signup"
+                    href={SIGNUP_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => handleSignupClick(e, "dashboard_rank_cta")}
@@ -1053,7 +897,7 @@ export const DashboardStage = ({
                   Optimize Your Google Business Profile
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => handleSignupClick(e, "dashboard_gbp_cta")}
@@ -1110,7 +954,7 @@ export const DashboardStage = ({
                   a high-performing website built for your business.
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) =>
@@ -1208,7 +1052,7 @@ export const DashboardStage = ({
                   Improve Your Website Performance
                 </p>
                 <motion.a
-                  href="https://app.getalloro.com/signup"
+                  href={SIGNUP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => handleSignupClick(e, "dashboard_website_cta")}
@@ -1649,7 +1493,7 @@ export const DashboardStage = ({
                     </ul>
 
                     <motion.a
-                      href="https://app.getalloro.com/signup"
+                      href={SIGNUP_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) =>
@@ -1705,7 +1549,7 @@ export const DashboardStage = ({
                 <span className="text-brand-500">Alloro</span> help.
               </p>
               <a
-                href="https://app.getalloro.com/signup"
+                href={SIGNUP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) =>
