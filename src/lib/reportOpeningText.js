@@ -25,9 +25,16 @@ function phoneText(number) {
 // and any other markup is dropped, so no raw HTML reaches the page.
 export function insightText(text) {
   const withoutTelLinks = String(text ?? "")
-    .replace(/<a\b[^>]*href=['"]tel:[^'"]*['"][^>]*>((?:(?!<a\b)[\s\S])*?)<\/a>/gi, "$1")
-    .replace(/<a\b[^>]*href=['"]tel:([^'"]*)['"][^>]*>/gi, (_, number) => phoneText(number));
+    .replace(/<a\b[^>]*href=['"]tel:[+\d().\s-]*['"][^>]*>((?:(?!<a\b)[\s\S])*?)<\/a>/gi, "$1")
+    .replace(/<a\b[^>]*href=['"]tel:([+\d().\s-]*)['"][^>]*>/gi, (_, number) => phoneText(number));
   return plainText(withoutTelLinks);
+}
+
+// Every action item shown on the report goes through this, so the card and the modal match.
+export function actionItemText(item) {
+  return insightText(
+    typeof item === "string" ? item.replace(/^Executive Recommendation:\s*/i, "") : String(item || ""),
+  );
 }
 
 // A period in a name, an address or an example belongs to the recommendation.

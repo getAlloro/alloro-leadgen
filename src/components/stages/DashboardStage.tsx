@@ -39,6 +39,7 @@ import { ReportOpening } from "./ReportOpening";
 import { cardVariants } from "../../lib/animations/variants";
 import { parseScoreValue, isPillarUnchecked } from "../../lib/helpers/scoreUtils";
 import { WHY_THIS_MATTERS } from "../../lib/constants/whyThisMatters";
+import { insightText } from "../../lib/reportOpeningText.js";
 import {
   businessKind,
   sampleBusiness,
@@ -753,7 +754,7 @@ export const DashboardStage = ({
                             </span>
                           </div>
                           <p className="text-xs leading-relaxed text-gray-800 pt-0.5">
-                            {item}
+                            {insightText(item)}
                           </p>
                         </div>
                       </motion.div>

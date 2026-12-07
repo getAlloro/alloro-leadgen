@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { insightText, ownerWords } from "./reportOpeningText.js";
+import { actionItemText, insightText, ownerWords } from "./reportOpeningText.js";
 
 test("email addresses do not become a business-address recommendation", () => {
   assert.equal(
@@ -111,4 +111,21 @@ test("detailed insight drops other markup and script-like tags", () => {
     insightText('Show hours <img src=x onerror="alert(1)"> and <script>x()</script> on the homepage.'),
     "Show hours and x() on the homepage.",
   );
+});
+
+test("card action item shows the phone number, with no anchor markup", () => {
+  const stored = "Convert all phone number instances to clickable 'tel:' links: update promo bar, hero section, and any other static phone displays to use <a href='tel:+14079101297'> format for mobile tap-to-call functionality.";
+  const shown = actionItemText(stored);
+  assert.ok(shown.includes("use (407) 910-1297 format"));
+  assert.ok(!/[<>]|href=/.test(shown));
+});
+
+test("hostile tel href from the fixture leaves no markup or attribute text", () => {
+  const shown = actionItemText('H5 Quote-break unclosed <a href="tel:+15550100\' onclick=\'alert(105)"> format');
+  assert.ok(!/[<>]|href=|onclick/i.test(shown));
+  assert.ok(shown.includes("format"));
+});
+
+test("action item keeps stripping the Executive Recommendation prefix", () => {
+  assert.equal(actionItemText("Executive Recommendation: Update the hours."), "Update the hours.");
 });
