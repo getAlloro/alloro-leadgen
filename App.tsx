@@ -13,14 +13,8 @@ import { EmailNotifyFab } from "./src/components/EmailNotifyFab";
 import { useAuditPolling } from "./src/hooks/useAuditPolling";
 import { useScanSteps } from "./src/hooks/useScanSteps";
 import { API_BASE_URL, SIGNUP_URL } from "./utils/config";
-import {
-  MOCK_BUSINESS,
-  MOCK_COMPETITORS,
-  MOCK_WEBSITE_ANALYSIS,
-  MOCK_GBP_ANALYSIS,
-  MOCK_SCREENSHOT_DESKTOP,
-  MOCK_SCREENSHOT_MOBILE,
-} from "./utils/constants";
+import { MOCK_SCREENSHOT_DESKTOP } from "./utils/constants";
+import { BusinessMissingState } from "./src/components/stages/BusinessMissingState";
 import {
   AuditStage,
   DashboardAction,
@@ -36,10 +30,8 @@ import {
   retryAudit,
   getChipVariant,
 } from "./src/lib/tracking";
-import {
-  isWebsiteOnlyAudit,
-  websiteOnlyBusiness,
-} from "./src/lib/websiteOnlyBusiness";
+import { isWebsiteOnlyAudit } from "./src/lib/websiteOnlyBusiness";
+import { reportBusiness } from "./src/lib/reportBusiness";
 
 /**
  * Main App Component - Simplified after refactoring
@@ -466,23 +458,16 @@ const App = () => {
   );
 
   // --- MEMOIZED DATA ---
-  // A website-only audit has no Google listing. Name the business from the
-  // lead's own search instead of the sample business.
+  // The lead's own business, or null when the audit has not given us one.
+  // Never a sample profile: with no business we show a loading or "we
+  // couldn't load your business" state instead.
   const websiteOnly = isWebsiteOnlyAudit(auditData);
   const businessData = useMemo(
-    () =>
-      auditData?.self_gbp ||
-      (websiteOnly
-        ? websiteOnlyBusiness({
-            searchString: auditData?.practice_search_string,
-            fallbackName: selectedGBP?.name,
-            website: selectedGBP?.websiteUri,
-          })
-        : MOCK_BUSINESS),
-    [auditData?.self_gbp, auditData?.practice_search_string, websiteOnly, selectedGBP],
+    () => reportBusiness(auditData, selectedGBP),
+    [auditData, selectedGBP],
   );
   const competitorData = useMemo(
-    () => auditData?.competitors || MOCK_COMPETITORS,
+    () => auditData?.competitors ?? [],
     [auditData?.competitors],
   );
   const hasWebsiteData = !!auditData?.website_analysis;
@@ -499,9 +484,8 @@ const App = () => {
     [auditData?.website_analysis],
   );
   const gbpData = useMemo(
-    () =>
-      auditData?.gbp_analysis || (websiteOnly ? null : MOCK_GBP_ANALYSIS),
-    [auditData?.gbp_analysis, websiteOnly],
+    () => auditData?.gbp_analysis ?? null,
+    [auditData?.gbp_analysis],
   );
   const screenshotUrl = useMemo(
     () => auditData?.screenshots?.desktop_url || MOCK_SCREENSHOT_DESKTOP,
@@ -666,11 +650,22 @@ const App = () => {
                 if (done?.opacity === 1) setDrawnStage("competitor_map");
               }}
             >
-              <CompetitorMapStage
-                self={businessData}
-                competitors={competitorData}
-                isLoading={!auditData?.competitors}
-              />
+              {businessData ? (
+                <CompetitorMapStage
+                  self={businessData}
+                  competitors={competitorData}
+                  isLoading={!auditData?.competitors}
+                />
+              ) : (
+                <div className="h-full flex items-center justify-center bg-beige">
+                  <div className="flex flex-col items-center gap-4 bg-white px-8 py-6 rounded-2xl shadow-xl border border-gray-200">
+                    <Loader2 className="w-8 h-8 animate-spin text-brand-500" />
+                    <span className="text-lg font-semibold text-gray-700">
+                      Loading your report...
+                    </span>
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
 
@@ -681,6 +676,9 @@ const App = () => {
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
             >
+              {!businessData ? (
+                <BusinessMissingState restartHref={window.location.pathname} />
+              ) : (
               <DashboardStage
                 business={businessData}
                 websiteData={websiteData}
@@ -709,6 +707,7 @@ const App = () => {
                 selectedDataType={selectedDataType}
                 setSelectedDataType={setSelectedDataType}
               />
+              )}
             </motion.div>
           )}
         </AnimatePresence>

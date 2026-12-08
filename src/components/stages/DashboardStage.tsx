@@ -55,7 +55,6 @@ import {
 } from "../../lib/reportText";
 import { sendAuditReportEmail } from "../../../utils/emailService";
 import {
-  MOCK_BUSINESS,
   MOCK_SCREENSHOT_DESKTOP,
   MOCK_SCREENSHOT_MOBILE,
 } from "../../../utils/constants";
