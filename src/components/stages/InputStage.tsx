@@ -227,7 +227,7 @@ export const InputStage = ({
           )}
         </form>
 
-        {/* No listing and no website yet: the free Snapshot in the main app (shown only once it is live). */}
+        {/* No listing and no website yet: the free Snapshot in the main app (on by default). */}
         {!selectedGBP && (
           <div className="mt-6 w-full flex justify-center">
             <SnapshotDoor />
