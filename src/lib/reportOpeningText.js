@@ -12,6 +12,31 @@ function plainText(recommendation) {
     .trim();
 }
 
+function phoneText(number) {
+  const digits = String(number).replace(/\D/g, "");
+  if (digits.length === 11 && digits[0] === "1") {
+    return `(${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`;
+  }
+  if (digits.length === 10) return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  return digits ? `+${digits}` : "";
+}
+
+// Detailed insights show the stored AI text as words. A tel: link becomes its number,
+// and any other markup is dropped, so no raw HTML reaches the page.
+export function insightText(text) {
+  const withoutTelLinks = String(text ?? "")
+    .replace(/<a\b[^>]*href=['"]tel:[+\d().\s-]*['"][^>]*>((?:(?!<a\b)[\s\S])*?)<\/a>/gi, "$1")
+    .replace(/<a\b[^>]*href=['"]tel:([+\d().\s-]*)['"][^>]*>/gi, (_, number) => phoneText(number));
+  return plainText(withoutTelLinks);
+}
+
+// Every action item shown on the report goes through this, so the card and the modal match.
+export function actionItemText(item) {
+  return insightText(
+    typeof item === "string" ? item.replace(/^Executive Recommendation:\s*/i, "") : String(item || ""),
+  );
+}
+
 // A period in a name, an address or an example belongs to the recommendation.
 const ABBREVIATIONS = new Set([
   "dr", "drs", "mr", "mrs", "ms", "mx", "prof", "rev", "hon", "fr", "jr", "sr",
