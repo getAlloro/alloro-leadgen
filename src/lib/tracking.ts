@@ -24,6 +24,7 @@
 
 import { API_BASE_URL } from "../../utils/config";
 import { type ChipVariant, isChipVariant, pickChipVariant } from "./chipVariant";
+import { freeCheckSessionFields } from "./freeCheckVersion";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -82,6 +83,9 @@ export interface TrackEventPayload {
 
 interface SessionInitPayload {
   session_id: string;
+  /** Short git SHA of this build and the visitor's A/B chip version (written once by the server). */
+  free_check_version?: string;
+  free_check_variant?: ChipVariant;
   referrer?: string;
   utm_source?: string;
   utm_medium?: string;
@@ -446,8 +450,12 @@ export function ensureSession(): Promise<void> {
     return sessionInitPromise;
   }
 
+  // Which free check this visitor sees: sent on every session request (the
+  // server keeps the first value), so a session whose `landed` event is lost
+  // still records it.
   const payload: SessionInitPayload = {
     session_id: getSessionId(),
+    ...freeCheckSessionFields(import.meta.env.VITE_FREE_CHECK_VERSION, getChipVariant()),
   };
 
   // Only attach attribution (referrer + UTM) on the FIRST session upsert of a
