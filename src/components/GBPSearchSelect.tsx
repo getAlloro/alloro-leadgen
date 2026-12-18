@@ -23,6 +23,10 @@ interface GBPSearchSelectProps {
   selectedGBP: SelectedGBP | null;
   onClear: () => void;
   placeholder?: string;
+  /** A business name handed over by the page that sent the visitor (e.g. the
+   *  name field on alloro.com). Filled in on first render so the Google search
+   *  runs at once and the visitor only has to pick their listing. */
+  initialQuery?: string;
 }
 
 /**
@@ -49,8 +53,9 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
   selectedGBP,
   onClear,
   placeholder = "Search for your business...",
+  initialQuery,
 }) => {
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState(initialQuery ?? "");
   const [suggestions, setSuggestions] = useState<PlacesSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
