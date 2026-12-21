@@ -13,6 +13,20 @@ const CHIP_ICONS: Record<ChipIcon, React.ReactNode> = {
   users: <Users className="w-4 h-4 text-blue-500" />,
 };
 
+/** Longest business name accepted from the address bar. */
+const MAX_PREFILL_LENGTH = 120;
+
+/**
+ * The business name another page handed over in `?q=` (or `?name=`), trimmed
+ * and capped. alloro.com's hero field sends it, so a visitor who typed their
+ * name there does not have to type it again here.
+ */
+export function readPrefillName(search: string): string {
+  const params = new URLSearchParams(search);
+  const raw = params.get("q") ?? params.get("name") ?? "";
+  return raw.trim().slice(0, MAX_PREFILL_LENGTH);
+}
+
 function normalizeUrl(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return "";
@@ -46,6 +60,10 @@ export const InputStage = ({
   onClearGBP: () => void;
 }) => {
   const inputStartedFiredRef = useRef(false);
+  const prefillName = React.useMemo(
+    () => (typeof window === "undefined" ? "" : readPrefillName(window.location.search)),
+    [],
+  );
   const [websiteOverride, setWebsiteOverride] = useState("");
   const [websiteSkipped, setWebsiteSkipped] = useState(false);
 
@@ -147,6 +165,7 @@ export const InputStage = ({
               selectedGBP={selectedGBP}
               onClear={onClearGBP}
               placeholder="Search for your business on Google..."
+              initialQuery={prefillName || undefined}
             />
           </div>
 
