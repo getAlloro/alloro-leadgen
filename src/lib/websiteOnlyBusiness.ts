@@ -39,7 +39,7 @@ export function websiteOnlyBusiness(opts: {
   return {
     title: name,
     price: null,
-    categoryName: "Not on Google Maps",
+    categoryName: "Google listing not matched",
     address: "",
     neighborhood: null,
     street: "",

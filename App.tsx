@@ -31,6 +31,7 @@ import {
   getChipVariant,
 } from "./src/lib/tracking";
 import { isWebsiteOnlyAudit } from "./src/lib/websiteOnlyBusiness";
+import { startErrorMessage } from "./src/lib/startError";
 import { reportBusiness } from "./src/lib/reportBusiness";
 
 /**
@@ -76,6 +77,8 @@ const App = () => {
   // endpoint. The FAB hides its "Try again" button and swaps copy so the
   // email form becomes the only action. Reset when a new audit kicks off.
   const [retriesExhausted, setRetriesExhausted] = useState(false);
+  // Shown on the first screen when a check could not start.
+  const [startError, setStartError] = useState<string | null>(null);
 
   // --- HOOKS ---
   const {
@@ -118,11 +121,13 @@ const App = () => {
         // Don't update URL here - wait until after email wall to avoid re-triggering
       } else {
         console.error("Failed to start audit:", result.error);
+        setStartError(startErrorMessage(response.status));
         // Reset to input stage on failure
         setStage("input");
       }
     } catch (error) {
       console.error("Audit start error:", error);
+      setStartError(startErrorMessage());
       setStage("input");
     }
   };
@@ -353,6 +358,7 @@ const App = () => {
   }, [auditId]);
 
   const startAudit = async (gbp: SelectedGBP) => {
+    setStartError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/audit/start`, {
         method: "POST",
@@ -380,9 +386,11 @@ const App = () => {
         setStage("scanning_website");
       } else {
         console.error("Failed to start audit:", result.error);
+        setStartError(startErrorMessage(response.status));
       }
     } catch (error) {
       console.error("Audit start error:", error);
+      setStartError(startErrorMessage());
     }
   };
 
@@ -602,6 +610,7 @@ const App = () => {
                 selectedGBP={selectedGBP}
                 onSelectGBP={handleSelectGBP}
                 onClearGBP={handleClearGBP}
+                startError={startError}
               />
             </motion.div>
           )}

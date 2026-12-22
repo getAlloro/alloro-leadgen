@@ -6,6 +6,8 @@ import { GBPSearchSelect } from "../GBPSearchSelect";
 import { SnapshotDoor } from "../SnapshotDoor";
 import { trackEvent, setCurrentStage, beginNewAuditSession, getChipVariant } from "../../lib/tracking";
 import { CHIPS, type ChipIcon } from "../../lib/chipVariant";
+import { isLikelyValidUrl, normalizeUrl } from "../../lib/websiteUrl";
+import { NoMatchPanel } from "./NoMatchPanel";
 
 const CHIP_ICONS: Record<ChipIcon, React.ReactNode> = {
   sparkles: <Sparkles className="w-4 h-4 text-brand-500" />,
@@ -27,23 +29,6 @@ export function readPrefillName(search: string): string {
   return raw.trim().slice(0, MAX_PREFILL_LENGTH);
 }
 
-function normalizeUrl(input: string): string {
-  const trimmed = input.trim();
-  if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
-function isLikelyValidUrl(input: string): boolean {
-  if (!input.trim()) return false;
-  try {
-    const u = new URL(normalizeUrl(input));
-    return /\./.test(u.hostname);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Input Stage - Business Search
  * First stage of the audit flow where users search for their business on Google
@@ -53,11 +38,14 @@ export const InputStage = ({
   selectedGBP,
   onSelectGBP,
   onClearGBP,
+  startError,
 }: {
   onSearch: (gbp: SelectedGBP) => void;
   selectedGBP: SelectedGBP | null;
   onSelectGBP: (gbp: SelectedGBP) => void;
   onClearGBP: () => void;
+  /** Why the last check could not start, in the visitor's words. */
+  startError?: string | null;
 }) => {
   const inputStartedFiredRef = useRef(false);
   const prefillName = React.useMemo(
@@ -66,6 +54,8 @@ export const InputStage = ({
   );
   const [websiteOverride, setWebsiteOverride] = useState("");
   const [websiteSkipped, setWebsiteSkipped] = useState(false);
+  // What the visitor typed when Google had no match for it.
+  const [noMatchQuery, setNoMatchQuery] = useState<string | null>(null);
 
   // Reset override when GBP changes / clears.
   React.useEffect(() => {
@@ -106,6 +96,10 @@ export const InputStage = ({
       };
     })();
 
+    startCheck(effective);
+  };
+
+  const startCheck = (effective: SelectedGBP) => {
     // A device that already ran an audit starts a session of its own for this one.
     beginNewAuditSession();
     setCurrentStage("input_submitted");
@@ -119,7 +113,9 @@ export const InputStage = ({
   const canSubmit = selectedGBP !== null && websiteResolved;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full max-w-[1080px] mx-auto px-4 text-center">
+    // The page around this one never scrolls, so this screen scrolls itself.
+    <div className="h-full overflow-y-auto">
+    <div className="flex flex-col items-center justify-center min-h-full py-6 max-w-[1080px] mx-auto px-4 text-center">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -139,19 +135,20 @@ export const InputStage = ({
           <div className="flex items-center gap-2 px-4 py-1.5 bg-brand-50 rounded-full border border-brand-100">
             <Sparkles className="w-4 h-4 text-brand-500" />
             <span className="text-sm font-semibold text-brand-600">
-              Alloro Business Analyzer
+              Free check
             </span>
           </div>
         </motion.div>
         <h1 className="text-4xl md:text-6xl font-medium text-gray-900 mb-6 tracking-tight">
-          Is your business <br />
+          See what they see <br />
           <span className="text-brand-500 italic">
-            losing to your competition?
+            when they look you up.
           </span>
         </h1>
         <p className="text-xl text-gray-600 mb-10 font-normal">
-          Alloro will analyze your business's digital presence and reveal growth
-          opportunities.
+          Type your business name or website. You'll get a grade for your website
+          and Google listing, plus a list of what to fix. It's yours to keep,
+          even if you never use Alloro.
         </p>
 
         <form
@@ -164,10 +161,26 @@ export const InputStage = ({
               onSelect={onSelectGBP}
               selectedGBP={selectedGBP}
               onClear={onClearGBP}
-              placeholder="Search for your business on Google..."
+              placeholder="Your business name or website"
               initialQuery={prefillName || undefined}
+              onNoMatch={setNoMatchQuery}
             />
           </div>
+
+          {startError && (
+            <p role="alert" className="max-w-[600px] text-sm font-medium text-red-600">
+              {startError}
+            </p>
+          )}
+
+          {/* Google had no match: say so, and give a way on. */}
+          {!selectedGBP && noMatchQuery && (
+            <NoMatchPanel
+              key={noMatchQuery}
+              query={noMatchQuery}
+              onStart={startCheck}
+            />
+          )}
 
           {/* No-website prompt — only when GBP has no websiteUri */}
           {selectedGBP && !gbpHasWebsite && !websiteSkipped && (
@@ -239,8 +252,8 @@ export const InputStage = ({
               >
                 <Sparkles className="w-5 h-5" />
                 {!gbpHasWebsite && websiteSkipped
-                  ? "Audit My GBP (no website)"
-                  : "Confirm and Start Audit"}
+                  ? "Check my Google listing"
+                  : "Check my business"}
               </button>
             </motion.div>
           )}
@@ -266,6 +279,7 @@ export const InputStage = ({
           ))}
         </div>
       </motion.div>
+    </div>
     </div>
   );
 };
