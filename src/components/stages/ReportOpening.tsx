@@ -28,13 +28,13 @@ function nextSteps(
   websiteAvailable: boolean,
 ): string[] {
   const candidates = [
-    ...(websiteAvailable ? websiteData?.pillars ?? [] : []),
-    ...(gbpData?.pillars ?? []),
+    ...(websiteAvailable ? websiteData?.pillars ?? [] : []).map((pillar) => ({ pillar, source: "website" as const })),
+    ...(gbpData?.pillars ?? []).map((pillar) => ({ pillar, source: "google" as const })),
   ]
-    .filter((pillar) => !isPillarUnchecked(pillar))
-    .map((pillar) => ({
+    .filter(({ pillar }) => !isPillarUnchecked(pillar))
+    .map(({ pillar, source }) => ({
       score: parseScoreValue(pillar.score ?? undefined),
-      text: ownerWords(pillar.executive_recommendation || pillar.action_items?.[0] || ""),
+      text: ownerWords(pillar.executive_recommendation || pillar.action_items?.[0] || "", source),
     }))
     .filter((candidate) => candidate.text.trim().length > 0)
     .sort((a, b) => a.score - b.score);
@@ -116,8 +116,11 @@ export function ReportOpening({
     : gradesHaveRoomToImprove
       ? "A useful start, with room to improve"
       : "A solid start";
+  const onlyWebsiteGraded = headlineAreas.length === 1 && headlineAreas[0].label === "Website";
   const summary = !hasGrades
     ? "We couldn't check enough information to grade your business this time."
+    : onlyWebsiteGraded
+      ? `We checked your website. ${gap && gap.label !== "Website" ? `${gap.label} is the best place to start.` : "There are a few clear ways to improve."}`
     : best
       ? `${best.label} is your strongest area. ${gap && gap.label !== best.label ? `${gap.label} is the best place to start.` : "There are a few clear ways to improve."}`
       : "We checked your online presence and found a few useful next steps.";

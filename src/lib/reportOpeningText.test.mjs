@@ -129,3 +129,31 @@ test("hostile tel href from the fixture leaves no markup or attribute text", () 
 test("action item keeps stripping the Executive Recommendation prefix", () => {
   assert.equal(actionItemText("Executive Recommendation: Update the hours."), "Update the hours.");
 });
+
+test("website advice never turns into Google profile advice", () => {
+  const form =
+    "Redesign the contact form to prioritize the 5 core fields: Full Name, Phone/Email, Project Type, City, and Brief Description. Move budget, timing, area, and photos to a secondary 'Tell us more' section.";
+  assert.equal(
+    ownerWords(form, "website"),
+    "Redesign the contact form to prioritize the 5 core fields: Full Name, Phone/Email, Project Type, City, and Brief Description.",
+  );
+  for (const advice of [
+    "Show three customer reviews on the homepage.",
+    "Replace concept images with real project photos on the homepage.",
+    "Put your business address in the footer.",
+    "Name your service location on the homepage.",
+  ]) {
+    assert.equal(ownerWords(advice, "website"), advice);
+  }
+});
+
+test("website advice about clickable phone links keeps the plain words", () => {
+  assert.equal(
+    ownerWords("Convert all phone numbers to clickable 'tel:' links so mobile users can call with one tap", "website"),
+    "Make your phone number clickable on your website.",
+  );
+});
+
+test("Google profile advice keeps its plain words", () => {
+  assert.equal(ownerWords("Upload 10 new photos.", "google"), "Add a few recent photos to your Google profile.");
+});
