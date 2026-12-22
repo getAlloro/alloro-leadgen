@@ -27,6 +27,9 @@ interface GBPSearchSelectProps {
    *  name field on alloro.com). Filled in on first render so the Google search
    *  runs at once and the visitor only has to pick their listing. */
   initialQuery?: string;
+  /** Told the typed text when Google returned nothing or the search failed,
+   *  and null once there is a match or the box changes. */
+  onNoMatch?: (query: string | null) => void;
 }
 
 /**
@@ -54,6 +57,7 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
   onClear,
   placeholder = "Search for your business...",
   initialQuery,
+  onNoMatch,
 }) => {
   const [inputValue, setInputValue] = useState(initialQuery ?? "");
   const [suggestions, setSuggestions] = useState<PlacesSuggestion[]>([]);
@@ -62,6 +66,9 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  // Only the newest search may change the screen: replies can arrive late.
+  const latestSearchRef = useRef(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -75,6 +82,7 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
       return;
     }
 
+    const searchId = ++latestSearchRef.current;
     setIsLoading(true);
     setError(null);
 
@@ -88,22 +96,25 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
       });
 
       const data: PlacesAutocompleteResponse = await response.json();
+      if (searchId !== latestSearchRef.current) return;
 
       if (data.success) {
         setSuggestions(data.suggestions);
         setIsOpen(data.suggestions.length > 0);
+        onNoMatch?.(data.suggestions.length > 0 ? null : query);
       } else {
-        setError(data.error || "Failed to fetch suggestions");
         setSuggestions([]);
+        onNoMatch?.(query);
       }
     } catch (err) {
+      if (searchId !== latestSearchRef.current) return;
       console.error("Autocomplete error:", err);
-      setError("Network error. Please try again.");
       setSuggestions([]);
+      onNoMatch?.(query);
     } finally {
-      setIsLoading(false);
+      if (searchId === latestSearchRef.current) setIsLoading(false);
     }
-  }, []);
+  }, [onNoMatch]);
 
   // Fetch place details when a suggestion is selected
   const fetchPlaceDetails = useCallback(
@@ -270,6 +281,9 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
           value={inputValue}
           onChange={(e) => {
             setInputValue(e.target.value);
+            latestSearchRef.current += 1;
+            setIsLoading(false);
+            onNoMatch?.(null);
             if (e.target.value.length >= 2) {
               setIsOpen(true);
             }
@@ -286,8 +300,13 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
         />
         {inputValue && (
           <button
+            type="button"
+            aria-label="Clear"
             onClick={() => {
               setInputValue("");
+              latestSearchRef.current += 1;
+              setIsLoading(false);
+              onNoMatch?.(null);
               setSuggestions([]);
               setIsOpen(false);
               inputRef.current?.focus();
@@ -359,6 +378,19 @@ export const GBPSearchSelect: React.FC<GBPSearchSelectProps> = ({
                 </li>
               ))}
             </ul>
+            {/* Google can list only other people's businesses. */}
+            {onNoMatch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onNoMatch(inputValue);
+                }}
+                className="w-full px-4 py-3 border-t border-gray-100 text-left text-sm font-semibold text-brand-600 hover:bg-gray-50"
+              >
+                None of these is my business
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

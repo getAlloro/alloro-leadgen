@@ -34,37 +34,35 @@ export const NoGoogleListingCard = ({
       </h3>
     </div>
     <p className="text-lg font-bold text-gray-900 mb-2">
-      We couldn&apos;t find this business on Google Maps.
+      We couldn&apos;t match your Google listing.
     </p>
     <p className="text-sm text-gray-600 max-w-xl">
-      Most customers look for a local business on Google Maps first. Without a
-      listing, you don&apos;t show up there at all.{" "}
       {websiteGraded
         ? "This report covers your website only. "
         : websiteBlocked
         ? "Your website also blocks automated checks, so we couldn't grade it. "
         : "We couldn't check a website either. "}
-      Add a free Google Business Profile, then run the check again to see your
+      You may still have one. Search for your business by name to add your
       Google grade and how you rank against nearby competitors.
     </p>
     <div className="flex flex-wrap gap-3 mt-5">
+      {/* Searching again comes first: we may have missed a listing they have,
+          and a second listing for one business hurts it. */}
+      <a
+        href="/"
+        className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors"
+      >
+        <RotateCcw className="w-4 h-4" />
+        Search by business name
+      </a>
       <a
         href="https://business.google.com/create"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors"
-      >
-        Create a free Google Business Profile
-        <ArrowRight className="w-4 h-4" />
-      </a>
-      {/* A fresh check from the start page: the lead searches again once the
-          listing is live. Same tab, so it reads as one flow. */}
-      <a
-        href="/"
         className="inline-flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-800 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors"
       >
-        <RotateCcw className="w-4 h-4" />
-        Run the check again
+        Sure you don&apos;t have one? Create it free
+        <ArrowRight className="w-4 h-4" />
       </a>
     </div>
   </motion.div>

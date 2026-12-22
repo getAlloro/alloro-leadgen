@@ -62,18 +62,24 @@ function firstSentence(text) {
   return text;
 }
 
-export function ownerWords(recommendation) {
+// Website advice is about the website. "Redesign the contact form (… area, and photos)"
+// once came out as "Add a few recent photos to your Google profile." on a report with no
+// Google listing, so the Google rewrites run only on advice from the Google profile check.
+export function ownerWords(recommendation, source = "google") {
   const text = plainText(recommendation);
+  const aboutGoogle = source === "google";
 
-  if (/review|customer interaction/i.test(text)) {
+  if (aboutGoogle && /review|customer interaction/i.test(text)) {
     return "Ask a few happy customers to share an honest Google review.";
   }
-  if (/photo|image/i.test(text)) {
+  if (aboutGoogle && /photo|image/i.test(text)) {
     return "Add a few recent photos to your Google profile.";
   }
 
-  const hasPhone = /\b(?:phone|telephone)\b|\btel:/i.test(text);
-  const hasEmail = /\bemail\b|\bmail\b|\bmailto:/i.test(text);
+  // A form's "Phone/Email" fields are not a request for clickable links.
+  const wantsLinks = aboutGoogle || /\btel:|\bmailto:|\bclickable\b|\b(?:tap|click)[- ]to[- ]call\b/i.test(text);
+  const hasPhone = wantsLinks && /\b(?:phone|telephone)\b|\btel:/i.test(text);
+  const hasEmail = wantsLinks && /\bemail\b|\bmail\b|\bmailto:/i.test(text);
   if (hasPhone && hasEmail) {
     return "Make phone numbers and email addresses clickable on your website.";
   }
@@ -84,10 +90,10 @@ export function ownerWords(recommendation) {
     return "Make your email address clickable on your website.";
   }
 
-  if (/\b(?:your|business|store|shop|office|street)\s+address\b/i.test(text)) {
+  if (aboutGoogle && /\b(?:your|business|store|shop|office|street)\s+address\b/i.test(text)) {
     return "Add your business address to your Google profile if customers visit you there.";
   }
-  if (/\b(?:business|store|shop|office|service)\s+location\b|\byour\s+location\b/i.test(text)) {
+  if (aboutGoogle && /\b(?:business|store|shop|office|service)\s+location\b|\byour\s+location\b/i.test(text)) {
     return "Check that your Google profile shows where customers can find you.";
   }
 
