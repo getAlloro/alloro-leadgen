@@ -70,7 +70,7 @@ export function ownerWords(recommendation, source = "google") {
   const aboutGoogle = source === "google";
 
   if (aboutGoogle && /review|customer interaction/i.test(text)) {
-    return "Ask a few happy customers to share an honest Google review.";
+    return "Ask your recent customers to share an honest Google review.";
   }
   if (aboutGoogle && /photo|image/i.test(text)) {
     return "Add a few recent photos to your Google profile.";
