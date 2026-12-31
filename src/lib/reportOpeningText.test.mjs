@@ -157,3 +157,14 @@ test("website advice about clickable phone links keeps the plain words", () => {
 test("Google profile advice keeps its plain words", () => {
   assert.equal(ownerWords("Upload 10 new photos.", "google"), "Add a few recent photos to your Google profile.");
 });
+
+test("Google review advice asks recent customers, not only the happy ones", () => {
+  const tip = "Ask your recent customers to share an honest Google review.";
+  for (const advice of [
+    "Launch a review campaign to pass 100 Google reviews.",
+    "Ask happy customers for a five-star review after each visit.",
+    "Increase customer interaction on your profile.",
+  ]) {
+    assert.equal(ownerWords(advice, "google"), tip);
+  }
+});
